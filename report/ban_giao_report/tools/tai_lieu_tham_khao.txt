@@ -1,0 +1,29 @@
+Aggarwal, P., Welleck, S.: L1: Controlling How Long A Reasoning Model Thinks With Reinforcement Learning. arXiv preprint arXiv:2503.04697 (2025)
+Chen, R., Zhang, Z., Hong, J., Kundu, S., Wang, Z.: SEAL: Steerable Reasoning Calibration of Large Language Models for Free. arXiv preprint arXiv:2504.07986 (2025)
+Chen, X., Xu, J., Liang, T., et al.: Do NOT Think That Much for 2+3=? On the Overthinking of o1-Like LLMs. arXiv preprint arXiv:2412.21187 (2024)
+Cobbe, K., Kosaraju, V., Bavarian, M., et al.: Training Verifiers to Solve Math Word Problems. arXiv preprint arXiv:2110.14168 (2021)
+Eisenstadt, R., Zimerman, I., Wolf, L.: Overclocking LLM Reasoning: Monitoring and Controlling Thinking Path Lengths in LLMs. arXiv preprint arXiv:2506.07240 (2025)
+Fu, Y., Chen, J., Zhu, S., et al.: Efficiently Scaling LLM Reasoning with Certaindex. arXiv preprint arXiv:2412.20993 (2024)
+Guan, W., Li, L., Liu, J., et al.: Mitigating Overthinking in Large Reasoning Language Models via Reasoning Path Deviation Monitoring. arXiv preprint arXiv:2603.14251 (2026)
+Guo, D., Yang, D., Zhang, H., et al.: DeepSeek-R1 Incentivizes Reasoning in LLMs through Reinforcement Learning. Nature 645(8081), 633–638 (2025). https://doi.org/10.1038/s41586-025-09422-z
+Han, T., Wang, Z., Fang, C., Zhao, S., Ma, S., Chen, Z.: Token-Budget-Aware LLM Reasoning. In: Findings of the Association for Computational Linguistics: ACL 2025, pp. 24842–24855 (2025). https://doi.org/10.18653/v1/2025.findings-acl.1274
+Hou, B., Zhang, Y., Ji, J., et al.: ThinkPrune: Pruning Long Chain-of-Thought of LLMs via Reinforcement Learning. arXiv preprint arXiv:2504.01296 (2025)
+Kwon, W., Li, Z., Zhuang, S., et al.: Efficient Memory Management for Large Language Model Serving with PagedAttention. In: Proceedings of the 29th Symposium on Operating Systems Principles (SOSP), pp. 611–626. ACM (2023). https://doi.org/10.1145/3600006.3613165
+Li, G., Gao, Y., Li, Y., Wu, Y.: ThinkLess: A Training-Free Inference-Efficient Method for Reducing Reasoning Redundancy. arXiv preprint arXiv:2505.15684 (2025)
+Li, J., Zhao, W., Zhang, Y., Gan, C.: Steering LLM Thinking with Budget Guidance. arXiv preprint arXiv:2506.13752 (2025)
+Liu, X., Wang, L.: Answer Convergence as a Signal for Early Stopping in Reasoning. In: Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 17907–17918 (2025). https://doi.org/10.18653/v1/2025.emnlp-main.904
+Ma, W., He, J., Snell, C., Griggs, T., Min, S., Zaharia, M.: Reasoning Models Can Be Effective Without Thinking. arXiv preprint arXiv:2504.09858 (2025)
+McNemar, Q.: Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. Psychometrika 12(2), 153–157 (1947). https://doi.org/10.1007/BF02295996
+Muennighoff, N., Yang, Z., Shi, W., et al.: s1: Simple Test-Time Scaling. In: Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 20286–20332 (2025). https://doi.org/10.18653/v1/2025.emnlp-main.1025
+Pipis, C., Garg, S., Kontonis, V., Shrivastava, V., Krishnamurthy, A., Papailiopoulos, D.: Wait, Wait, Wait... Why Do Reasoning Models Loop?. arXiv preprint arXiv:2512.12895 (2025)
+Quamar, M.A., Areeb, M.: Logit-Entropy Adaptive Stopping Heuristic for Efficient Chain-of-Thought Reasoning. arXiv preprint arXiv:2511.04654 (2025)
+Schuirmann, D.J.: A Comparison of the Two One-Sided Tests Procedure and the Power Approach for Assessing the Equivalence of Average Bioavailability. Journal of Pharmacokinetics and Biopharmaceutics 15(6), 657–680 (1987). https://doi.org/10.1007/BF01068419
+Su, J., Healey, J., Nakov, P., Cardie, C.: Between Underthinking and Overthinking: An Empirical Study of Reasoning Length and Correctness in LLMs. arXiv preprint arXiv:2505.00127 (2025)
+Sui, Y., Chuang, Y.N., Wang, G., et al.: Stop Overthinking: A Survey on Efficient Reasoning for Large Language Models. arXiv preprint arXiv:2503.16419 (2025)
+Sun, R., Cheng, W., Li, D., Chen, H., Wang, W.: Stop When Enough: Adaptive Early-Stopping for Chain-of-Thought Reasoning. In: Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pp. 27250–27268 (2026). https://doi.org/10.18653/v1/2026.acl-long.1256
+Wang, C., Feng, Y., Chen, D., Chu, Z., Krishna, R., Zhou, T.: Wait, We Don't Need to "Wait"! Removing Thinking Tokens Improves Reasoning Efficiency. In: Findings of the Association for Computational Linguistics: EMNLP 2025, pp. 7459–7482 (2025). https://doi.org/10.18653/v1/2025.findings-emnlp.394
+Wang, X., McInerney, J., Wang, L., Kallus, N.: Entropy After </Think> for reasoning model early exiting. arXiv preprint arXiv:2509.26522 (2025)
+Wu, Y., Wang, Y., Ye, Z., Du, T., Jegelka, S., Wang, Y.: When More is Less: Understanding Chain-of-Thought Length in LLMs. arXiv preprint arXiv:2502.07266 (2025)
+Xu, Y., Dong, H., Wang, L., Sahoo, D., Li, J., Xiong, C.: Scalable Chain of Thoughts via Elastic Reasoning. arXiv preprint arXiv:2505.05315 (2025)
+Yang, C., Si, Q., Duan, Y., et al.: Dynamic Early Exit in Reasoning Models. arXiv preprint arXiv:2504.15895 (2025)
+Zhang, A., Chen, Y., Pan, J., et al.: Reasoning Models Know When They're Right: Probing Hidden States for Self-Verification. arXiv preprint arXiv:2504.05419 (2025)
