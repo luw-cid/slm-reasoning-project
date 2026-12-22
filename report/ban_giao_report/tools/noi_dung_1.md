@@ -249,7 +249,7 @@ Nguồn đầy đủ: `nguon/tong_quan_tai_lieu_nhanh_c.md` (30 bài chia 5 nhó
 | 3.5 RL kiểm soát độ dài trên 1.5B | L1, ThinkPrune, Elastic Reasoning, Tina, DeepScaleR, ShorterBetter, LASER, DAST | GRPO/LoRA trên 1.5B **đã có**; phần mới chỉ là tương tác với dừng sớm | 2 |
 | 3.6 Khoảng trống và định vị | Bảng định vị bên dưới | | 1 |
 
-**Số liệu của bài RPDI-EE gốc** (đã đối chiếu PDF): W = 512, λ = 2,0, chọn từ ablation trên mô hình 32B; ngân sách ít nhất 8.192, chủ yếu 16.384 token. Mô hình 1.5B chỉ xuất hiện trong Table 1 dưới dạng trung bình nhóm "Math Easy" (GSM8K, AMC23, MATH500): 65,7 → 69,4, độ dài 9.738 → 8.934 token. Tỷ lệ kích hoạt trên GSM8K chỉ 2,0% với 4 mô hình lớn hơn (Fig. 5).
+**Số liệu của bài RPDI-EE gốc** (đã đối chiếu PDF): W = 512, λ = 2,0, chọn từ ablation trên mô hình 32B; ngân sách ít nhất 8.192, chủ yếu 16.384 token. Mô hình 1.5B chỉ xuất hiện trong Table 1 dưới dạng trung bình nhóm "Math Easy" (GSM8K, AMC23, MATH500): 65,7 → 69,4, độ dài 5.615 → 5.177 token. Tỷ lệ kích hoạt trên GSM8K chỉ 2,0% với 4 mô hình lớn hơn (Fig. 5).
 
 | Tiêu chí | RPDI-EE gốc | DEER | SEAL | Overclocking | NoThinking | Đồ án |
 |---|---|---|---|---|---|---|
