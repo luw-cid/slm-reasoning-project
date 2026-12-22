@@ -12,7 +12,9 @@ Tổng hợp ngày 22/12/2026. Tài liệu này gom đủ số liệu, công th�
 - **Phương pháp 2, RLVR (can thiệp lúc huấn luyện):** dùng học tăng cường GRPO + LoRA với phần thưởng kiểm chứng được, để mô hình tự học cách suy nghĩ gọn trong ngân sách.
 - **Kết hợp:** ma trận 4 kịch bản (có hoặc không huấn luyện × có hoặc không RPDI-EE).
 
-### A.2. Năm kết quả chính
+> **Tình trạng hai phương pháp.** Phương pháp 1 (RPDI-EE) đã thực nghiệm đầy đủ và là toàn bộ nội dung bài báo của nhóm. **Phương pháp 2 (RLVR) không có trong bài báo và chưa có thực nghiệm hoàn chỉnh**: repo chỉ có mã nguồn, một lần huấn luyện thử dừng giữa chừng và một phần đánh giá dở dang. Report không được trình bày phương pháp 2 như đã có kết quả.
+
+### A.2. Bốn kết quả chính (đều thuộc phương pháp 1)
 
 | # | Kết quả | Con số | Mức chắc chắn |
 |---|---|---|---|
@@ -20,7 +22,6 @@ Tổng hợp ngày 22/12/2026. Tài liệu này gom đủ số liệu, công th�
 | 2 | Mức tăng đến từ việc nhường token cho pha trả lời | Nhóm Standard cạn ngân sách: 21,2% → 63,2%. Nhóm tự kết thúc: 80,4% → 79,2% | Cao |
 | 3 | Trên GSM8K, tín hiệu entropy không hơn cắt cố định một cách đo được | 1.024 token: RPDI-EE 80,0; cắt cứng N=100 79,4; ngẫu nhiên khớp tỷ lệ 78,2 | Cao trong phạm vi sai số ±3 điểm |
 | 4 | Trên MATH500, RPDI-EE nhỉnh hơn cắt cứng từ 2.048 token trở lên | +2,0 đến +5,4 điểm ở 8/8 phép so; chỉ 1 phép còn ý nghĩa sau Holm | Sơ bộ |
-| 5 | Sau GRPO, mô hình tự rút ngắn suy nghĩ và gần như hết cạn ngân sách | Tỷ lệ bị cắt khi huấn luyện 56% → 4,5%; đánh giá mới có 45 câu đủ ba phương pháp | Sơ bộ, **phải chạy nốt** |
 
 ### A.3. Việc còn thiếu, cần chốt trước khi viết
 
@@ -28,8 +29,8 @@ Tổng hợp ngày 22/12/2026. Tài liệu này gom đủ số liệu, công th�
 
 | Ưu tiên | Còn thiếu | Ảnh hưởng | Ai xử lý |
 |---|---|---|---|
-| 1 | **Đánh giá mô hình GRPO chưa xong**: Standard 45/200, RPDI-EE 130/200, cắt cứng 129/200 câu | Toàn bộ Chương 7 và kết luận về phương pháp 2 | Người có GPU (cách chạy ở mục G.3) |
-| 2 | Huấn luyện dừng ở checkpoint-300 (nhật ký đến bước 310) trong khi kế hoạch là 400 bước | Phải ghi rõ trong report, hoặc chạy nốt | Nhóm quyết định |
+| 1 | **Phương pháp 2 chưa có thực nghiệm hoàn chỉnh.** Chốt một trong ba hướng ở mục C.1: chạy cho xong, chỉ trình bày thiết kế, hoặc bỏ | Chương 7, mục tiêu, kết luận, và chữ "2 phương pháp" trong tên đề tài | Nhóm và giảng viên hướng dẫn |
+| 2 | Nếu chạy cho xong: lần huấn luyện thử dừng ở checkpoint-300 trên kế hoạch 400 bước, đánh giá mới có 45/200 câu đủ ba cách chạy | Chương 7 | Người có GPU (mục G.3) |
 | 3 | Mẫu report của khoa: bìa, lề, cỡ chữ, quy cách trích dẫn, thứ tự chương | Định dạng, và số trang thực tế | Hỏi giảng viên hoặc văn phòng khoa |
 | 4 | Tên giảng viên hướng dẫn: `context.txt` ghi "Thầy Vũ Hồng", bài báo ghi "Vũ Đình Hồng" | Trang bìa, lời cảm ơn | Nhóm xác nhận |
 | 5 | Lời cảm ơn, lời cam đoan, phân công công việc từng thành viên | Phần đầu report | Nhóm tự viết |
@@ -69,7 +70,7 @@ Tổng hợp ngày 22/12/2026. Tài liệu này gom đủ số liệu, công th�
 2. Lợi ích đó đến từ đâu: từ tín hiệu entropy chọn đúng chỗ dừng, hay chỉ từ việc dừng?
 3. Cấu hình của bài gốc có dùng được trong chế độ ngân sách hẹp không?
 4. Kết luận có giữ nguyên khi đổi cách giải mã (greedy, sampling) và đổi độ khó bài toán không?
-5. Sau khi huấn luyện GRPO trong ngân sách hẹp, dừng sớm từ bên ngoài còn cần thiết không?
+5. Sau khi huấn luyện GRPO trong ngân sách hẹp, dừng sớm từ bên ngoài còn cần thiết không? (*Phương pháp 2: chỉ giữ câu hỏi này nếu chạy xong thực nghiệm; nếu không, chuyển sang hướng phát triển.*)
 
 ### B.2. Đóng góp được phép nêu
 
@@ -78,11 +79,12 @@ Tổng hợp ngày 22/12/2026. Tài liệu này gom đủ số liệu, công th�
 3. Bộ đối chứng tách riêng "dừng ở đâu" và "có dừng hay không": cắt cứng, ngẫu nhiên, ngẫu nhiên khớp tỷ lệ. Bài RPDI-EE gốc không có các đối chứng này.
 4. Phân tách cơ chế theo trạng thái cạn ngân sách và theo vòng lặp.
 5. Kiểm tra độ bền: lấy mẫu 3 seed trên GSM8K, MATH500 với hai cách giải mã.
-6. Khảo sát tương tác giữa GRPO và dừng sớm (*chỉ nêu khi đã chạy xong đánh giá*).
+
+Phương pháp 2 hiện **không** tạo ra đóng góp nào được phép nêu. Nếu chỉ trình bày thiết kế thì ghi là "đề xuất thiết kế và mã nguồn cho khung kết hợp", không ghi là kết quả.
 
 ## C. Dàn ý và phân bổ trang
 
-Tổng phần nội dung chính khoảng 121 trang, chưa tính phần đầu và phụ lục. Nếu quy định 100 trang chỉ đếm nội dung chính thì vẫn đủ và còn dư khoảng 20%. Số trang ước lượng với chữ 13, giãn dòng 1,5, khổ A4; mẫu của khoa khác đi thì tính lại.
+Tổng phần nội dung chính khoảng 118 trang, chưa tính phần đầu và phụ lục, với phương pháp 2 ở mức "thiết kế và chạy thử". Nếu quy định 100 trang chỉ đếm nội dung chính thì vẫn đủ. Số trang ước lượng với chữ 13, giãn dòng 1,5, khổ A4; mẫu của khoa khác đi thì tính lại.
 
 | Phần | Nội dung | Trang | Nguyên liệu trong tài liệu này | Tình trạng |
 |---|---|---|---|---|
@@ -93,12 +95,22 @@ Tổng phần nội dung chính khoảng 121 trang, chưa tính phần đầu v�
 | 4 | Phương pháp và hiện thực | 21 | D.4 | Đủ |
 | 5 | Thiết lập thực nghiệm | 10 | D.5 | Đủ |
 | 6 | Kết quả RPDI-EE | 26 | D.6 | Đủ |
-| 7 | Kết quả RLVR và kết hợp | 11 | D.7 | **Thiếu đánh giá đầy đủ** |
+| 7 | RLVR: thiết kế và chạy thử | 8 | D.7 | **Chưa có thực nghiệm hoàn chỉnh, không có trong bài báo** |
 | 8 | Thảo luận | 5 | D.8 | Đủ |
 | 9 | Kết luận và hướng phát triển | 3 | D.9 | Đủ, trừ phần RLVR |
-| | **Cộng nội dung chính** | **121** | | |
+| | **Cộng nội dung chính** | **118** | | |
 | Cuối | Tài liệu tham khảo | 4–5 | E | Đủ, cần kiểm tra |
 | Phụ lục | Bảng đầy đủ, ví dụ, mã nguồn, hướng dẫn chạy | 15–20 | F | Đủ |
+
+### C.1. Ba hướng xử lý phương pháp 2
+
+| Hướng | Việc phải làm | Trang nội dung chính | Rủi ro |
+|---|---|---|---|
+| (a) Chạy cho xong | Huấn luyện nốt hoặc chốt ở bước 300; đánh giá đủ 200 câu (G.3) | Khoảng 121 | Cần GPU và thời gian |
+| (b) Trình bày thiết kế và lần chạy thử, **không kết luận** (dàn ý này đang theo hướng này) | Viết Chương 7 theo D.7, ghi rõ chưa hoàn thành | Khoảng 118 | Phải giải thích với hội đồng vì sao tên đề tài có 2 phương pháp |
+| (c) Bỏ hẳn | Bỏ các mục 2.6, 2.7, 3.5, 4.7, 4.8 và Chương 7 (21 trang) | Khoảng 97 | Lệch tên đề tài, cần giảng viên đồng ý; phải viết thêm vài trang ở Chương 2 và 6 |
+
+### C.2. Chia việc
 
 **Cách chia việc gợi ý cho 2 người.** Người 1: Chương 2, 3, 7. Người 2: Chương 4, 5, 6. Chương 1, 8, 9 viết chung sau cùng. Lý do: Chương 4 đến 6 dùng chung ký hiệu và bảng, còn Chương 2, 3, 7 cùng xoay quanh lý thuyết và RLVR.
 
@@ -108,7 +120,7 @@ Tổng phần nội dung chính khoảng 121 trang, chưa tính phần đầu v�
 
 ### D.0. Phần đầu
 
-**Tóm tắt (có thể dùng gần nguyên văn, sửa câu cuối khi có kết quả RLVR đầy đủ).** Mô hình ngôn ngữ suy luận viết một chuỗi suy nghĩ dài trước khi trả lời. Khi ngân sách token hẹp, mô hình nhỏ thường dùng hết ngân sách trước khi viết được đáp án. Đồ án nghiên cứu hai cách xử lý vấn đề này trên DeepSeek-R1-Distill-Qwen-1.5B: dừng sớm dựa trên entropy lúc suy luận (RPDI-EE) và học tăng cường với phần thưởng kiểm chứng được (RLVR, dùng GRPO và LoRA). Với ngân sách 768 token, RPDI-EE đã chỉnh lại tham số nâng độ chính xác trên 605 câu GSM8K held-out từ 52,2% lên 71,6%. Với giải mã greedy, phương pháp ở 1.024 token không kém hơn sinh tự do ở 16.384 token trong biên 3 điểm, trong khi chỉ dùng 23% số token; kết luận này không còn đúng khi giải mã có lấy mẫu. Các đối chứng cắt cố định và dừng ngẫu nhiên cho thấy trên GSM8K mức tăng đến từ việc chuyển token từ pha suy nghĩ sang pha trả lời, không phải từ tín hiệu entropy; trên MATH500 có dấu hiệu sơ bộ rằng tín hiệu entropy có ích thêm. Sau khi huấn luyện GRPO, mô hình tự rút ngắn chuỗi suy nghĩ và hầu như không còn cạn ngân sách [cập nhật số liệu sau khi đánh giá đủ].
+**Tóm tắt (có thể dùng gần nguyên văn; viết theo hướng b ở mục C.1).** Mô hình ngôn ngữ suy luận viết một chuỗi suy nghĩ dài trước khi trả lời. Khi ngân sách token hẹp, mô hình nhỏ thường dùng hết ngân sách trước khi viết được đáp án. Đồ án xem xét hai cách xử lý vấn đề này trên DeepSeek-R1-Distill-Qwen-1.5B: dừng sớm dựa trên entropy lúc suy luận (RPDI-EE), được thực nghiệm đầy đủ, và học tăng cường với phần thưởng kiểm chứng được (RLVR), ở mức thiết kế và chạy thử. Với ngân sách 768 token, RPDI-EE đã chỉnh lại tham số nâng độ chính xác trên 605 câu GSM8K held-out từ 52,2% lên 71,6%. Với giải mã greedy, phương pháp ở 1.024 token không kém hơn sinh tự do ở 16.384 token trong biên 3 điểm, trong khi chỉ dùng 23% số token; kết luận này không còn đúng khi giải mã có lấy mẫu. Các đối chứng cắt cố định và dừng ngẫu nhiên cho thấy trên GSM8K mức tăng đến từ việc chuyển token từ pha suy nghĩ sang pha trả lời, không phải từ tín hiệu entropy; trên MATH500 có dấu hiệu sơ bộ rằng tín hiệu entropy có ích thêm. Với RLVR, đồ án trình bày thiết kế phần thưởng, quy trình huấn luyện GRPO + LoRA và khung đánh giá kết hợp; việc đánh giá đầy đủ được để cho giai đoạn sau.
 
 **Danh mục viết tắt.**
 
@@ -195,7 +207,7 @@ Trình bày theo thứ tự: chính sách và phần thưởng → policy gradie
 \mathcal{L}=-\mathbb{E}\Big[\min\big(\rho_{j,t}\hat A_j,\ \mathrm{clip}(\rho_{j,t},1-\varepsilon,1+\varepsilon)\hat A_j\big)\Big]+\beta\,D_{KL}(\pi_\theta\|\pi_{ref}),\quad \rho_{j,t}=\frac{\pi_\theta(y_{j,t})}{\pi_{old}(y_{j,t})}
 ```
 
-Điểm cần nhấn mạnh vì nó giải thích nhật ký huấn luyện: **nếu cả nhóm nhận cùng phần thưởng thì lợi thế bằng 0 và không có gradient.** Trong run1, trung bình 55% số nhóm rơi vào trường hợp này.
+Điểm cần nhấn mạnh vì nó giải thích nhật ký huấn luyện: **nếu cả nhóm nhận cùng phần thưởng thì lợi thế bằng 0 và không có gradient.** Trong lần huấn luyện thử (run1), trung bình 55% số nhóm rơi vào trường hợp này.
 
 *Lưu ý:* script không đặt hệ số β. Trước khi viết "có" hoặc "không có" số hạng KL, kiểm tra giá trị mặc định của TRL 1.16.0.
 

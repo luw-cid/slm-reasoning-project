@@ -85,6 +85,8 @@ Quyết định dừng tại bước i chỉ phụ thuộc các token trước i
 
 #### 4.7. RLVR bằng GRPO + LoRA
 
+> Phần này mô tả thiết kế và cấu hình của **một lần huấn luyện thử** (run1), không có trong bài báo.
+
 {{hinh:h03_vong_lap_grpo|Vòng lặp huấn luyện GRPO + LoRA}}
 
 | Tham số | Giá trị ở run1 | Ghi chú |
@@ -304,9 +306,9 @@ Cách đọc:
 
 {{hinh:h16_tong_hop_chenh_lech|Tổng hợp các chênh lệch chính. Hình này hợp làm hình kết của Chương 6 hoặc mở đầu Chương 8}}
 
-### D.7. Chương 7: RLVR và kết hợp hai phương pháp (11 trang)
+### D.7. Chương 7: RLVR, thiết kế và chạy thử (8 trang)
 
-> Chương này chưa đủ dữ liệu. Phần huấn luyện viết được ngay; phần đánh giá phải chờ chạy nốt (mục G.3). Các bảng "SƠ BỘ" chỉ để biết trước hướng kết quả, không đưa vào report như kết luận.
+> **Phương pháp 2 chưa có thực nghiệm hoàn chỉnh và không có trong bài báo.** Dữ liệu dưới đây đến từ một lần huấn luyện thử (24/10/2026, dừng ở checkpoint-300 trên kế hoạch 400 bước) và một lần đánh giá dở dang. Mục 7.1 và 7.2 được dùng để mô tả lần chạy thử, kèm câu "một lần chạy, một seed, chưa hoàn thành". Các bảng và hình ghi "SƠ BỘ" ở mục 7.3 là **thông tin nội bộ, không đưa vào report** nếu chưa chạy đủ 200 câu.
 
 #### 7.1. Diễn biến huấn luyện (4 trang)
 
@@ -326,7 +328,9 @@ Lưu ý kỹ thuật: mỗi bản ghi chỉ là trung bình của 20 lời giả
 
 Entropy pha suy nghĩ giảm từ 0,42 xuống 0,28 và RPDI lớn nhất trung bình từ 2,28 xuống 1,36, tức xuống dưới ngưỡng λ = 1,5. Hệ quả dự đoán: sau GRPO, RPDI-EE sẽ ít kích hoạt hơn. Kết quả sơ bộ ở mục sau khớp với dự đoán này. Probe chỉ có 8 câu nên accuracy của nó không có ý nghĩa thống kê.
 
-#### 7.3. Đánh giá 4 kịch bản (5 trang)
+#### 7.3. Đánh giá 4 kịch bản (2 trang)
+
+Trong report chỉ viết *thiết kế* đánh giá (hình h01, 4 kịch bản, cùng tập câu, cùng kiểm định cặp) và nói rõ chưa thực hiện đầy đủ. Số liệu dở dang bên dưới chỉ để nhóm quyết định có nên chạy tiếp hay không.
 
 {{bang:rlvr_45}}
 
@@ -351,7 +355,7 @@ Hướng kết quả tạm thời, cần xác nhận bằng đủ 200 câu:
 1. **Bản chất của lợi ích.** Ở ngân sách hẹp, nút thắt là số token còn lại cho lời giải. Bất kỳ cách nào kết thúc suy nghĩ sau khoảng 100 đến 130 token đều lấy lại phần lớn accuracy đã mất.
 2. **Khi nào tín hiệu entropy đáng dùng?** GSM8K: không đo được lợi ích so với cắt cố định. MATH500: có dấu hiệu, còn lẫn với vị trí dừng. Ưu điểm thực tế là không phải chọn trước N.
 3. **Vai trò của cách giải mã.** Greedy làm mốc 16.384 token yếu đi do vòng lặp. Đây là cảnh báo chung cho các bài đánh giá dừng sớm chỉ bằng greedy.
-4. **Can thiệp lúc suy luận và lúc huấn luyện.**
+4. **Can thiệp lúc suy luận và lúc huấn luyện** (so về điều kiện áp dụng, *không* so hiệu quả vì phương pháp 2 chưa được đánh giá)**.**
 
 | Tiêu chí | RPDI-EE | GRPO + LoRA |
 |---|---|---|
@@ -361,13 +365,13 @@ Hướng kết quả tạm thời, cần xác nhận bằng đủ 200 câu:
 | Cần quyền truy cập | Logits từng bước | Trọng số mô hình |
 | Đổi ngân sách | Đổi tham số | Có thể phải huấn luyện lại |
 
-5. **Hạn chế** (viết đủ, hội đồng sẽ hỏi): một mô hình; prompt thô không dùng chat template; các tập held-out lồng nhau; mức 1.024 token chọn sau lần chạy thử; MATH500 sampling mới 1 seed và thiếu đối chứng khớp vị trí dừng; hai pipeline lệch nhau; RPDI-EE gốc là bản cài lại theo Algorithm 1; GRPO chỉ một lần chạy, một seed; không đo thời gian thực và bộ nhớ trên thiết bị biên, nên "ngân sách hẹp mô phỏng thiết bị biên" chỉ là động cơ, không phải kết quả.
+5. **Hạn chế** (viết đủ, hội đồng sẽ hỏi): một mô hình; prompt thô không dùng chat template; các tập held-out lồng nhau; mức 1.024 token chọn sau lần chạy thử; MATH500 sampling mới 1 seed và thiếu đối chứng khớp vị trí dừng; hai pipeline lệch nhau; RPDI-EE gốc là bản cài lại theo Algorithm 1; phương pháp 2 mới dừng ở một lần huấn luyện thử, chưa được đánh giá đầy đủ; không đo thời gian thực và bộ nhớ trên thiết bị biên, nên "ngân sách hẹp mô phỏng thiết bị biên" chỉ là động cơ, không phải kết quả.
 
 ### D.9. Chương 9: Kết luận và hướng phát triển (3 trang)
 
-Kết luận trả lời lần lượt 5 câu hỏi ở B.1. Hướng phát triển, xếp theo mức sẵn sàng:
+Kết luận trả lời lần lượt câu hỏi 1 đến 4 ở B.1; câu 5 (phương pháp 2) ghi là chưa trả lời được. Hướng phát triển, xếp theo mức sẵn sàng:
 
-1. Hoàn tất đánh giá 4 kịch bản trên 200 câu, rồi 605 câu.
+1. Hoàn tất huấn luyện GRPO và đánh giá 4 kịch bản trên 200 câu, rồi 605 câu.
 2. Đối chứng N = 70 và ngẫu nhiên khớp tỷ lệ trên MATH500; thêm seed.
 3. Giới hạn hoặc định dạng pha trả lời sau khi dừng (kiểu "Final Answer:" của s1, hoặc ngân sách riêng kiểu Elastic Reasoning).
 4. SVAMP (dữ liệu và notebook đã sẵn sàng), mô hình thứ hai (ví dụ Qwen3-1.7B), chat template.
@@ -423,7 +427,8 @@ Các bài còn lại của Chương 3 có mã arXiv trong `nguon/tong_quan_tai_l
 | "1.024 token ngang 16.384 token" mà không ghi greedy | Sampling cho kết quả ngược lại | Luôn kèm "với giải mã greedy" |
 | "Tín hiệu entropy hiệu quả trên bài khó" | 1/8 phép so còn ý nghĩa, lẫn với vị trí dừng | "Bằng chứng sơ bộ" |
 | "GRPO + LoRA trên 1,5B là mới" | Đã có nhiều công trình | "Khảo sát tương tác giữa GRPO và dừng sớm" |
-| "RLVR nâng accuracy từ 53% lên 78%" | n = 45, khác độ chính xác số | Chờ số liệu đủ 200 câu |
+| "RLVR nâng accuracy từ 53% lên 78%", hoặc bất kỳ kết luận nào về hiệu quả của phương pháp 2 | Chưa thực nghiệm đầy đủ: 45 câu, khác độ chính xác số | "Đã thiết kế và huấn luyện thử, chưa đánh giá đầy đủ" |
+| "Kết quả phương pháp 2 đã công bố trong bài báo" | Bài báo chỉ có phương pháp 1 | "Bài báo trình bày phương pháp 1" |
 
 ### G.2. Tài liệu cũ có chỗ đã lỗi thời
 
@@ -436,7 +441,7 @@ Các bài còn lại của Chương 3 có mã arXiv trong `nguon/tong_quan_tai_l
 | `tong_quan_tai_lieu_nhanh_c.md` | Mục "Đề tài" trong các gap viết trước khi có đối chứng, sampling và MATH500 |
 | `bao_cao_pilot_vllm_200.md` | Kết quả 200 câu đã được thay bằng 500 câu; chỉ dùng kể quá trình |
 
-### G.3. Cách chạy nốt đánh giá GRPO
+### G.3. Cách chạy nốt đánh giá GRPO (nếu chọn hướng a ở mục C.1)
 
 Đánh giá hiện có dùng T4 nên script tự chọn fp16, trong khi mốc mô hình gốc là bf16. Cách sạch nhất là chạy lại từ đầu trên GPU hỗ trợ bf16 (L4 hoặc A100) và ghi vào **thư mục mới**, không nối tiếp vào file fp16 cũ. Khi đó so được trực tiếp với `results/rpdi_results/controls_*.jsonl`.
 
@@ -478,7 +483,7 @@ Report nên chủ động trả lời các điểm này vì hội đồng có th
 | Sao greedy trong khi nhà phát triển khuyến nghị T = 0,6? | Để tái lập và khớp bài gốc; đã kiểm tra thêm sampling 3 seed và nêu rõ kết luận nào thay đổi. |
 | W, λ có quá khớp tập dev không? | Mọi kết quả báo cáo trên câu held-out; lưới rộng cho thấy vùng bằng phẳng; MATH500 dùng lại nguyên tham số. |
 | Sao cấu hình gốc không hoạt động, có phải cài sai? | Tính RPDI ở mọi vị trí, không phụ thuộc tập biên, giá trị lớn nhất là 1,58. Ngoài ra RPDI không thể vượt i/W. |
-| Mô hình rút ngắn suy nghĩ do học hay do ngân sách? | Do phần thưởng: lời giải bị cắt nhận 0 điểm, nên ngân sách là áp lực ngầm. |
+| Tên đề tài có 2 phương pháp, sao chỉ có kết quả của một? | Trả lời thẳng: phương pháp 1 được đánh giá đầy đủ; phương pháp 2 mới có thiết kế và một lần huấn luyện thử. Nên thống nhất trước với giảng viên hướng dẫn. |
 
 ### G.6. Quy ước trình bày
 
