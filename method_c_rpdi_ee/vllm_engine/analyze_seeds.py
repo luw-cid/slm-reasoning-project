@@ -163,7 +163,12 @@ def main(argv=None) -> None:
                   "|---|---|---|---|---|---|---|---|---|---|"]
         for c in args.compare:
             t_s, r_s = c.split(":")
-            res = compare_seeds(runs, parse_target(t_s), parse_target(r_s), args.delta, args.n_boot, args.seed)
+            t, r = parse_target(t_s), parse_target(r_s)
+            if not set(per_question(runs, *t)) & set(per_question(runs, *r)):  # vd ngân sách không được chạy
+                comps.append({"target": t_s, "reference": r_s, "n_questions": 0})
+                lines.append(f"| {t_s} | {r_s} | 0 |" + " – |" * 6 + " KHÔNG CÓ DỮ LIỆU |")
+                continue
+            res = compare_seeds(runs, t, r, args.delta, args.n_boot, args.seed)
             res.update(target=t_s, reference=r_s)
             comps.append(res)
             ps = ", ".join(f"{v:+.1f}" for v in res["diff_per_seed"].values())

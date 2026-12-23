@@ -95,3 +95,14 @@ def test_analyze_budgets_min_id_and_decoding(tmp_path):
     assert json.loads(js.read_text(encoding="utf-8"))["n_common"] == 2
     text = md.read_text(encoding="utf-8")
     assert "sampling T=0.6" in text and "greedy" not in text
+
+
+def test_comparison_without_data_is_reported_not_fatal(tmp_path):
+    # ngân sách 16 không được chạy: các so sánh còn lại vẫn phải được ghi ra
+    _write(tmp_path / "s0.jsonl", [(i, m, 8, m == "t", 10) for i in range(4) for m in ("t", "r")])
+    md, js = tmp_path / "o.md", tmp_path / "o.json"
+    main(["--runs", f"s0={tmp_path / 's0.jsonl'}", "--compare", "t@16:r@16", "t@8:r@8", "--delta", "3", "--n_boot", "100",
+          "--output_md", str(md), "--output_json", str(js)])
+    comps = json.loads(js.read_text(encoding="utf-8"))["comparisons"]
+    assert [(c["target"], c["n_questions"]) for c in comps] == [("t@16", 0), ("t@8", 4)]
+    assert "| t@16 | r@16 | 0 |" in md.read_text(encoding="utf-8")
