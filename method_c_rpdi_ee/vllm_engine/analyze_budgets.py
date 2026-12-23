@@ -163,13 +163,16 @@ def parse_target(s: str) -> Tuple[str, int]:
 
 
 # ----------------------------------------------------------------------------- I/O
-def load_index(paths: Sequence[str]) -> Index:
+def load_index(paths: Sequence[str], min_id: int = 0) -> Index:
+    """min_id: bỏ các câu có id nhỏ hơn (vd 100 để loại 100 câu dev đã dùng chọn W, lambda)."""
     index: Index = {}
     for path in paths:
         with open(path, "r", encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     r = json.loads(line)
+                    if int(r["sample_id"]) < min_id:
+                        continue
                     index.setdefault((r["method"], int(r["max_new_tokens"])), {})[int(r["sample_id"])] = r
     return index
 
@@ -196,6 +199,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--validate_budget", type=int, default=768)
     p.add_argument("--tolerance", type=float, default=2.0, help="Ngưỡng lệch accuracy (điểm) để pipeline ĐẠT")
     p.add_argument("--compare", nargs="*", default=[], help="Dạng target@B:reference@B")
+    p.add_argument("--min_id", type=int, default=0, help="Bỏ câu có id nhỏ hơn (100: loại 100 câu dev)")
+    p.add_argument("--decoding", type=str, default="greedy", help="Ghi vào báo cáo, vd 'sampling T=0.6, seed 0'")
     p.add_argument("--delta", type=float, default=None, help="Biên δ (điểm %%) đã chốt TRƯỚC khi xem kết quả")
     p.add_argument("--baseline", type=str, default="standard", help="Phương pháp dùng cho tỷ lệ phục hồi và ngân sách tương đương")
     p.add_argument("--n_boot", type=int, default=10000)
@@ -215,19 +220,19 @@ def main(argv=None) -> None:
     out_md = args.output_md or os.path.join(out_dir, "analysis.md")
     out_json = args.output_json or os.path.join(out_dir, "analysis.json")
 
-    index = load_index(args.budgets_file)
+    index = load_index(args.budgets_file, args.min_id)
     if not index:
         raise SystemExit("Không có bản ghi nào trong --budgets_file")
     methods = sorted({m for m, _ in index})
     budgets = sorted({b for _, b in index})
     common = sorted(set.intersection(*(set(v) for v in index.values())))
     report: Dict[str, Any] = {"files": args.budgets_file, "n_common": len(common), "methods": methods,
-                              "budgets": budgets, "table": {}, "validation": [], "comparisons": []}
+                              "budgets": budgets, "decoding": args.decoding, "min_id": args.min_id, "table": {}, "validation": [], "comparisons": []}
     lines = [
         "# Kết quả RPDI-EE trên vLLM theo ngân sách token",
         "",
         f"- Số câu chung: **{len(common)}** (id {common[0]}–{common[-1]})" if common else "- Không có câu chung",
-        "- Giải mã greedy. Mỗi cặp (câu, phương pháp) sinh một lần ở ngân sách lớn nhất; các ngân sách nhỏ hơn suy ra bằng cách cắt chuỗi token.",
+        f"- Giải mã: {args.decoding}. Mỗi cặp (câu, phương pháp) sinh một lần ở ngân sách lớn nhất; các ngân sách nhỏ hơn suy ra bằng cách cắt chuỗi token.",
         "",
     ]
 

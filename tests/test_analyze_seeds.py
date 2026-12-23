@@ -63,3 +63,35 @@ def test_main_writes_outputs(tmp_path):
     out = json.loads(js.read_text(encoding="utf-8"))
     assert out["comparisons"][0]["diff"] == pytest.approx(50.0)
     assert "t@8" in md.read_text(encoding="utf-8")
+
+
+def _write(path, rows):
+    with open(path, "w", encoding="utf-8") as f:
+        for i, m, b, c, t in rows:
+            f.write(json.dumps({"sample_id": i, "method": m, "max_new_tokens": b, "is_correct": c, "total_tokens": t}) + "\n")
+
+
+def test_min_id_and_token_means(tmp_path):
+    # id < 100 là câu dev: phải bị loại khỏi cả accuracy lẫn token trung bình
+    rows = lambda t: [(i, m, 8, i >= 100, 9999 if i < 100 else t) for i in (5, 100, 101) for m in ("t", "r")]  # noqa: E731
+    _write(tmp_path / "s0.jsonl", rows(10))
+    _write(tmp_path / "s1.jsonl", rows(30))
+    js = tmp_path / "o.json"
+    main(["--runs", f"s0={tmp_path / 's0.jsonl'}", f"s1={tmp_path / 's1.jsonl'}", "--compare", "t@8:r@8", "--delta", "3",
+          "--n_boot", "100", "--min_id", "100", "--output_json", str(js)])
+    out = json.loads(js.read_text(encoding="utf-8"))
+    assert out["tokens"]["t"]["8"] == pytest.approx(20.0)
+    assert out["accuracy"]["t"]["8"]["mean"] == pytest.approx(100.0)
+    assert out["comparisons"][0]["n_questions"] == 2
+
+
+def test_analyze_budgets_min_id_and_decoding(tmp_path):
+    from method_c_rpdi_ee.vllm_engine.analyze_budgets import main as budgets_main
+
+    _write(tmp_path / "b.jsonl", [(i, m, 8, i >= 100, 10) for i in (5, 100, 101) for m in ("standard", "r")])
+    md, js = tmp_path / "o.md", tmp_path / "o.json"
+    budgets_main(["--budgets_file", str(tmp_path / "b.jsonl"), "--min_id", "100", "--decoding", "sampling T=0.6",
+                  "--output_md", str(md), "--output_json", str(js)])
+    assert json.loads(js.read_text(encoding="utf-8"))["n_common"] == 2
+    text = md.read_text(encoding="utf-8")
+    assert "sampling T=0.6" in text and "greedy" not in text

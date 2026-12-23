@@ -104,11 +104,23 @@ def accuracy_table(runs: Dict[str, Index], methods: Sequence[str], budgets: Sequ
     return out
 
 
+def token_table(runs: Dict[str, Index], methods: Sequence[str], budgets: Sequence[int]) -> Dict[str, Dict[int, float]]:
+    """Số token sinh ra trung bình mỗi câu (suy nghĩ + trả lời), gộp mọi seed."""
+    out: Dict[str, Dict[int, float]] = {}
+    for m in methods:
+        for b in budgets:
+            toks = [x["total_tokens"] for idx in runs.values() for x in idx.get((m, b), {}).values()]
+            if toks:
+                out.setdefault(m, {})[b] = statistics.mean(toks)
+    return out
+
+
 def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Gộp kết quả sampling của nhiều seed.")
     p.add_argument("--runs", nargs="+", required=True, help="tên=đường_dẫn_budgets.jsonl, mỗi seed một mục")
     p.add_argument("--compare", nargs="*", default=[], help="Dạng target@B:reference@B")
     p.add_argument("--delta", type=float, required=True)
+    p.add_argument("--min_id", type=int, default=0, help="Bỏ câu có id nhỏ hơn (100: loại 100 câu dev)")
     p.add_argument("--n_boot", type=int, default=10000)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--output_md", default=None)
@@ -121,7 +133,7 @@ def main(argv=None) -> None:
     runs: Dict[str, Index] = {}
     for item in args.runs:
         name, path = item.split("=", 1)
-        runs[name] = load_index([path])
+        runs[name] = load_index([path], args.min_id)
     keys = set.intersection(*(set(idx) for idx in runs.values()))
     methods = sorted({m for m, _ in keys})
     budgets = sorted({b for _, b in keys})
@@ -137,6 +149,12 @@ def main(argv=None) -> None:
             if row:
                 cells = " | ".join(f"{row['per_seed'].get(s, float('nan')):.1f}" for s in runs)
                 lines.append(f"| {m} | {b} | {cells} | {row['mean']:.1f} ± {row['sd']:.1f} |")
+
+    tokens = token_table(runs, methods, budgets)
+    lines += ["", "## Số token trung bình mỗi câu (gộp mọi seed)", "",
+              "| Phương pháp | " + " | ".join(str(b) for b in budgets) + " |", "|---|" + "---|" * len(budgets)]
+    for m in methods:
+        lines.append(f"| {m} | " + " | ".join(f"{tokens[m][b]:.0f}" if b in tokens.get(m, {}) else "–" for b in budgets) + " |")
 
     comps = []
     if args.compare:
@@ -159,7 +177,8 @@ def main(argv=None) -> None:
     if args.output_json:
         with open(args.output_json, "w", encoding="utf-8") as f:
             json.dump({"runs": list(runs), "accuracy": {m: {str(b): v for b, v in d.items()} for m, d in table.items()},
-                       "comparisons": comps}, f, ensure_ascii=False, indent=2)
+                       "tokens": {m: {str(b): v for b, v in d.items()} for m, d in tokens.items()},
+                       "min_id": args.min_id, "comparisons": comps}, f, ensure_ascii=False, indent=2)
 
 
 if __name__ == "__main__":
