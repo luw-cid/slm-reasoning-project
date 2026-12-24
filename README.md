@@ -1,215 +1,197 @@
-# Đồ Án Tốt Nghiệp: Nâng Cao Năng Lực Suy Luận Của Small Language Models (SLM)
+# Nghiên cứu 2 phương pháp mới nhằm nâng cao và tối ưu hóa năng lực suy luận chuỗi tư duy (Chain-of-Thought) trên mô hình ngôn ngữ nhỏ (Small Language Models)
 
-> **Mô hình nghiên cứu xuyên suốt**: `deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B`  
-> **Môi trường thực nghiệm chính**: Google Colab (GPU T4 / A100 / L4) & Môi trường cục bộ  
-> **Tập dữ liệu chuẩn**: GSM8K (100 câu kiểm thử cố định + tập con 300–500 câu huấn luyện)
+Đồ án tốt nghiệp ngành Kỹ thuật phần mềm, Khoa Công nghệ thông tin, Trường Đại học Tôn Đức Thắng, 2026.
 
----
+- **Sinh viên:** Phạm Tiến Lực, Nguyễn Hoàng Phúc
+- **Giảng viên hướng dẫn:** ThS. Vũ Đình Hồng
 
-## 📌 1. Bối Cảnh Và Mục Tiêu Đề Tài
+## Đồ án làm gì
 
-Đề tài tốt nghiệp (6 tín chỉ) tập trung nghiên cứu, hiện thực và đánh giá các phương pháp cải thiện khả năng suy luận logic/toán học (reasoning) trên dòng mô hình ngôn ngữ nhỏ (Small Language Models - SLM).
+Mô hình suy luận nhỏ viết một đoạn suy nghĩ dài rồi mới đưa ra lời giải. Khi số token bị giới hạn, nhiều câu hết token lúc mô hình còn đang nghĩ. Đồ án thử hai cách khắc phục trên `DeepSeek-R1-Distill-Qwen-1.5B`:
 
-Dựa trên taxonomy 5 nhánh phương pháp từ giảng viên hướng dẫn:
-- **Nhánh A**: Supervised transfer từ mô hình mạnh hơn (Distillation).
-- **Nhánh B**: Self-generated experience / Reinforcement Learning (RLVR).
-- **Nhánh C**: Inference-time compute (Giám sát và can thiệp trong lúc sinh).
-- **Nhánh D**: Architecture / Latent-space reasoning.
-- **Nhánh E**: External knowledge / Tools / Ensemble.
+| | Dừng sớm: RPDI-EE | Huấn luyện: RLVR |
+|---|---|---|
+| Ý tưởng | Theo dõi độ phân vân (entropy) khi mô hình đang nghĩ, tăng quá ngưỡng thì cho dừng để trả lời | Học tăng cường: lời giải đúng được thưởng, lời giải hết token khi chưa nghĩ xong được 0 điểm |
+| Can thiệp lúc nào | Khi sinh câu trả lời | Trước khi sử dụng |
+| Cần huấn luyện | Không | Có, khoảng 6 giờ trên một GPU T4 |
+| Mã nguồn | [`method_c_rpdi_ee/`](method_c_rpdi_ee) | [`method_b_rlvr/`](method_b_rlvr) |
 
-Đồ án lựa chọn và thực hiện nghiên cứu chuyên sâu **2 phương pháp bổ trợ lẫn nhau**:
-1. **Phương pháp 1 (Nhánh C - Inference-time)**: **RPDI-EE** (*Reasoning Path Deviation Index - Early Exit*). Giám sát độ bất định entropy để phát hiện suy luận lệch hướng và phanh sớm.
-2. **Phương pháp 2 (Nhánh B - Training-time)**: **RLVR** (*Reinforcement Learning with Verifiable Rewards*). Sử dụng thuật toán **GRPO** kết hợp **LoRA** để mô hình tự học kinh nghiệm từ phần thưởng đúng/sai.
-3. **Thực nghiệm kết hợp (Combined Evaluation)**: Kiểm chứng 4 kịch bản trên cùng 100 câu test GSM8K:
-   - Kịch bản 1: **Baseline gốc** (Không can thiệp).
-   - Kịch bản 2: **Baseline + RPDI-EE** (Phanh suy luận từ bên ngoài).
-   - Kịch bản 3: **Mô hình sau RLVR** (Tự điều chỉnh suy luận từ bên trong).
-   - Kịch bản 4: **Mô hình sau RLVR + RPDI-EE** (Kết hợp cả 2 phương pháp).
+## Kết quả
 
----
+### Bốn kịch bản, tối đa 768 token mỗi câu
 
-## 📂 2. Cấu Trúc Thư Mục Dự Án
+1.219 câu kiểm tra GSM8K, mô hình 1,5B, giải mã tham lam (greedy). Bộ kiểm tra có 1.319 câu; 100 câu đầu đã dùng để chọn tham số nên không tính vào kết quả.
+
+| Kịch bản | Chính xác (%) | Tăng (điểm) | Token suy nghĩ | Tổng token | Câu bị hết token (%) |
+|---|---:|---:|---:|---:|---:|
+| Mô hình gốc | 55,9 | | 420 | 580 | 41,8 |
+| Dừng sớm (RPDI-EE) | 74,4 | +18,5 | 134 | 526 | 19,4 |
+| Huấn luyện (RLVR) | 75,9 | +19,9 | 170 | 451 | 4,3 |
+| Cả hai | 76,1 | +20,2 | 143 | 449 | 5,2 |
+| Đối chứng: luôn dừng nghĩ ở token 100 | 72,6 | +16,7 | 99 | 519 | 19,0 |
+
+Khoảng tin cậy 95% của mức tăng: RPDI-EE 15,8–21,1 điểm; RLVR 17,1–22,7 điểm. Mức tăng tính từ số chưa làm tròn.
+
+### Khi cho phép nhiều token hơn
+
+Độ chính xác (%), trong ngoặc là số token trung bình mỗi câu. Cùng 1.219 câu, giải mã tham lam.
+
+| Kịch bản | 768 | 1.024 | 2.048 | 4.096 |
+|---|---:|---:|---:|---:|
+| Mô hình gốc | 55,9 (580) | 65,0 (670) | 77,7 (844) | 78,8 (1.069) |
+| Dừng sớm (RPDI-EE) | 74,4 (526) | 79,1 (558) | 80,3 (604) | 80,4 (673) |
+| Huấn luyện (RLVR) | 75,9 (451) | 76,9 (458) | 77,5 (467) | 77,6 (476) |
+| Cả hai | 76,1 (449) | 77,5 (455) | 77,6 (460) | 77,6 (467) |
+
+### Thử trên bài khó hơn và mô hình lớn hơn
+
+Độ chính xác (%), tối đa 1.024 token, giải mã tham lam. Tham số giữ nguyên, không chỉnh lại. RLVR chưa được thử ở phần này.
+
+| Dữ liệu, mô hình | Mô hình gốc | RPDI-EE | Luôn dừng ở token 100 |
+|---|---:|---:|---:|
+| GSM8K, 1,5B | 65,0 (670) | 79,1 (558) | 77,5 (547) |
+| GSM8K, 7B | 85,9 (491) | 90,4 (440) | 89,6 (376) |
+| MATH500, 1,5B | 10,2 (1.004) | 41,8 (910) | 41,8 (900) |
+| MATH500, 7B | 11,8 (976) | 54,8 (806) | 57,6 (762) |
+
+### Nhận xét
+
+- Khi token bị giới hạn chặt, cả hai phương pháp đều giúp mô hình giải đúng nhiều hơn rõ rệt.
+- Lợi ích chính đến từ việc chừa token cho lời giải: chỉ cần luôn dừng ở token 100 đã đạt 72,6%.
+- Dùng cả hai cùng lúc không tốt hơn dùng riêng RLVR.
+- Khi có nhiều token, lợi thế mất dần. Với giải mã lấy mẫu trên GSM8K, cả hai phương pháp thấp hơn mô hình gốc ở 4.096 token.
+- So với cách dừng ở token 100, tín hiệu entropy có ích thêm trên mô hình 1,5B nhưng không lặp lại trên mô hình 7B.
+
+### Hạn chế
+
+- RLVR mới huấn luyện một lần với một seed, chỉ trên GSM8K và mô hình 1,5B.
+- Hai mô hình đã thử thuộc cùng một họ.
+- Chưa đo thời gian chạy và bộ nhớ khi triển khai thực tế.
+
+Số liệu đầy đủ, gồm cả giải mã lấy mẫu: [kết quả RLVR](report/ket_qua_rlvr.md), [kết quả GSM8K, MATH500 và mô hình 7B](report/ket_qua_dot2.md). Lần chạy đầu trên 605 câu cho kết quả tương tự (52,2% lên 71,6%): [phân tích 605 câu](report/phan_tich_heldout.md).
+
+## RPDI-EE hoạt động thế nào
+
+$$\text{RPDI} = \frac{\text{entropy trung bình của } W \text{ token gần nhất}}{\text{entropy trung bình từ đầu đoạn suy nghĩ}}$$
+
+Tại một dấu câu hoặc chỗ xuống dòng, nếu RPDI lớn hơn ngưỡng λ, chương trình chèn `</think>` để mô hình chuyển sang trả lời. Đồ án dùng W = 16 và λ = 1,5. Cấu hình của bài báo gốc (W = 512, λ = 2,0) không thể dừng trước token 1.024, nên không dùng được khi token bị giới hạn chặt.
+
+## Cấu trúc thư mục
 
 ```
-slm-reasoning-project/
-├── common/                  # Thư viện tiện ích nền tảng dùng chung cho toàn bộ dự án
-│   ├── __init__.py          # Đóng gói package common
-│   ├── seed.py              # Đảm bảo tính tất định và tái lập (reproducibility)
-│   ├── eval_dataset.py      # Trình nạp dữ liệu kiểm thử GSM8K ngoại tuyến (offline)
-│   ├── model_loader.py      # Tự động nạp mô hình DeepSeek-R1-1.5B tối ưu GPU/CPU
-│   ├── metrics.py           # Bộ trích xuất đáp án cuối và đo lường đa chỉ số
-│   └── data/
-│       └── gsm8k_test_100.json # 100 mẫu kiểm thử GSM8K cố định kèm đáp án chuẩn
-│
-├── method_c_rpdi_ee/        # Phương pháp 1: RPDI-EE (Inference-time Compute)
-│   ├── __init__.py          # Export class RPDILogitsProcessor và các hàm runner
-│   ├── logits_processor.py  # Thuật toán giám sát entropy O(1) và ép đóng </think>
-│   ├── runner.py            # Bộ điều khiển sinh so sánh Standard vs RPDI-EE
-│   └── evaluate.py          # Script thực nghiệm đối chứng đa chiều trên 100 câu GSM8K
-│
-├── method_b_rlvr/           # Phương pháp 2: RLVR qua GRPO + LoRA (Đang chuẩn bị code)
-│   ├── prepare_train_data.py # Trích xuất 300-500 câu GSM8K train (Zero Data Leakage)
-│   ├── reward_funcs.py      # Hệ hàm phần thưởng: Accuracy Reward + Format Reward
-│   ├── train_grpo.py        # Huấn luyện GRPO kết hợp LoRA bằng thư viện TRL
-│   └── evaluate.py          # Đánh giá mô hình sau khi qua huấn luyện RLVR
-│
-├── combined/                # Thử nghiệm kết hợp 4 kịch bản đối chứng
-│   └── run_4_scenarios.py   # Chạy và tổng hợp so sánh 4 kịch bản
-│
-├── results/                 # Lưu trữ dữ liệu số liệu thực nghiệm (JSON, CSV, Log)
-│   └── method_c_results.json # Kết quả thực nghiệm đối chứng RPDI-EE
-│
-├── report/                  # Tài liệu báo cáo, bảng biểu và slide thuyết minh đồ án
-├── fine_tune_deepseek_r1.ipynb # Notebook lưu trữ các vòng thử nghiệm kỹ thuật ban đầu
-├── requirements.txt         # Danh sách thư viện cài đặt 1 lệnh trên Colab/Local
-└── README.md                # Tài liệu tổng quan dự án
+common/                    Dữ liệu, nạp mô hình, tách đáp số và chấm điểm
+  data/                    GSM8K, MATH500, SVAMP đã chuẩn hóa
+method_c_rpdi_ee/          Phương pháp dừng sớm
+  vllm_engine/             Chạy trên vLLM và phân tích; tạo ra các kết quả ở trên
+  ablation/                Chọn W và λ trên 100 câu đầu
+  run_controls.py          Bản Transformers của lần chạy đầu và các đối chứng
+method_b_rlvr/             Phương pháp huấn luyện: dữ liệu, hàm thưởng, GRPO + LoRA
+combined/                  Bản thử đầu tiên của bốn kịch bản (100 câu, Transformers)
+demo/, demo_colab.ipynb    Trang minh họa RPDI-EE và bản chạy trực tiếp trên Colab
+tests/                     Kiểm thử, không cần GPU
+results/                   Kết quả từng câu và bảng phân tích
+report/                    Các bản tổng hợp kết quả
+*.ipynb                    Sổ tay chạy trên Colab và Kaggle
 ```
 
----
+## Chạy lại thí nghiệm
 
-## 🔍 3. Vai Trò Và Tác Dụng Chi Tiết Từng Thành Phần
+### Bằng sổ tay (khuyên dùng)
 
-### 3.1. Thư mục `common/` (Tiện ích dùng chung)
-Đảm bảo tính nhất quán (consistency) và chuẩn hóa khoa học giữa mọi phương pháp:
-* **[seed.py](file:///b:/GIT/slm-reasoning-project/common/seed.py)**: Khóa seed tất định cho Python `random`, `numpy`, và `torch` (cả CPU lẫn cuDNN). Chứa hàm `seed_worker` bảo vệ DataLoader không bị trùng lặp seed giữa các tiến trình con.
-* **[data/gsm8k_test_100.json](file:///b:/GIT/slm-reasoning-project/common/data/gsm8k_test_100.json)**: Tập hợp đúng 100 câu hỏi GSM8K cố định (kèm ID, đề bài, lời giải đầy đủ và `ground_truth` số nguyên bản), giúp chạy thực nghiệm hoàn toàn ngoại tuyến không phụ thuộc mạng.
-* **[eval_dataset.py](file:///b:/GIT/slm-reasoning-project/common/eval_dataset.py)**: Cung cấp hàm `load_gsm8k_test(limit=...)` và `get_sample_by_id(id)` để lấy các mẫu dữ liệu kiểm thử.
-* **[model_loader.py](file:///b:/GIT/slm-reasoning-project/common/model_loader.py)**: Tự động phát hiện năng lực phần cứng GPU để chọn độ chính xác tối ưu (`bfloat16` trên Ampere/Hopper hoặc `float16` trên T4), chuẩn hóa định dạng prompt tư duy:
-  ```text
-  User: {question}
-  Assistant: <think>
-  ```
-* **[metrics.py](file:///b:/GIT/slm-reasoning-project/common/metrics.py)**: 
-  - Hàm `normalize_numeric_str`: Xử lý triệt để các ký tự định dạng và escape của LaTeX (`\text{}`, `\$`, `\!`, dấu phẩy, khoảng trắng).
-  - Hàm `extract_answer_from_response`: Trích xuất đáp số cuối theo 4 cấp độ ưu tiên (`\boxed{}`, `#### <số>`, mẫu câu kết luận, số cuối cùng).
-  - Hàm `split_think_and_answer`: Tách riêng chuỗi tư duy `<think>...</think>` và câu trả lời.
-  - Hàm `compute_aggregate_metrics`: Tính toán Độ chính xác (%), Thời gian (s), Tốc độ (TPS), Token suy nghĩ và Token trả lời.
+| Sổ tay | Nội dung | GPU đã dùng |
+|---|---|---|
+| [`rpdi_vllm_gsm8k_full_kaggle.ipynb`](rpdi_vllm_gsm8k_full_kaggle.ipynb) | Mô hình 1,5B trên toàn bộ GSM8K | T4 |
+| [`train_grpo_colab.ipynb`](train_grpo_colab.ipynb) | Huấn luyện RLVR | T4 |
+| [`rlvr_vllm_colab.ipynb`](rlvr_vllm_colab.ipynb) | Đánh giá mô hình sau huấn luyện | T4 |
+| [`rpdi_vllm_ext2_kaggle.ipynb`](rpdi_vllm_ext2_kaggle.ipynb) | Mô hình 1,5B trên MATH500 | L4 |
+| [`rpdi_vllm_7b_colab.ipynb`](rpdi_vllm_7b_colab.ipynb) | Mô hình 7B trên MATH500 hoặc GSM8K | L4 |
 
----
+### Bằng dòng lệnh
 
-### 3.2. Thư mục `method_c_rpdi_ee/` (Phương pháp RPDI-EE)
-Hiện thực hóa thuật toán phanh suy luận sớm dựa trên chỉ số lệch hướng tư duy (**RPDI**):
-$$\text{RPDI} = \frac{\text{LTF}}{\text{GTF}} = \frac{\frac{1}{W}\sum_{i=t-W+1}^{t} H(t_i)}{\frac{1}{t}\sum_{i=1}^{t} H(t_i)}$$
-
-* **Quá trình tiến hóa kỹ thuật**:
-  - **V1 (Vòng lặp Python thủ công)**: Quá chậm do overhead CPU-GPU (25.74s vs 4.97s).
-  - **V2 (StoppingCriteria + 2 lệnh generate)**: Vẫn chậm vì mất KV Cache giữa pha suy nghĩ và pha trả lời (22.53s vs 21.60s).
-  - **V3 (LogitsProcessor trong 1 lệnh generate duy nhất)**: Giữ nguyên 100% KV Cache, lọc token biên câu (`.`, `\n`, `;`, `?`, `!`, `,`) trực tiếp bằng PyTorch GPU tensor. Nhanh hơn Standard rõ rệt.
-* **Các file thành phần**:
-  - **[logits_processor.py](file:///b:/GIT/slm-reasoning-project/method_c_rpdi_ee/logits_processor.py)**: Lớp `RPDILogitsProcessor` kế thừa `transformers.LogitsProcessor`. Khi phát hiện $\text{RPDI} > \lambda$, cưỡng bức sinh chuỗi `</think>\n` ngay lập tức để chuyển sang pha kết luận.
-  - **[runner.py](file:///b:/GIT/slm-reasoning-project/method_c_rpdi_ee/runner.py)**: Hàm `generate_standard()` và `generate_rpdi()`. Hỗ trợ **Greedy Decoding (`do_sample=False`)** để loại bỏ hoàn toàn nhiễu ngẫu nhiên.
-  - **[evaluate.py](file:///b:/GIT/slm-reasoning-project/method_c_rpdi_ee/evaluate.py)**: Script dòng lệnh đánh giá so sánh tự động, xuất bảng so sánh Markdown và lưu chi tiết ra JSON.
-
----
-
-### 3.3. Thư mục `method_b_rlvr/` (Phương pháp RLVR)
-Tập trung vào nhánh huấn luyện học tăng cường từ kinh nghiệm tự sinh:
-* **Thuật toán cốt lõi**: **GRPO** (*Group Relative Policy Optimization*), thuật toán RL không cần Value Model (tiết kiệm bộ nhớ vượt trội so với PPO), kết hợp **LoRA** (*Low-Rank Adaptation*).
-* **Mục tiêu nghiên cứu**: Khảo sát xem việc huấn luyện RLVR với phần thưởng đúng/sai (Verifiable Reward) có giúp mô hình tự điều chỉnh làm ngắn chuỗi suy luận lại hay không (so sánh với việc bị ép cắt từ bên ngoài của RPDI-EE).
-
----
-
-### 3.4. Thư mục `combined/` (Kết hợp 4 kịch bản)
-Nơi chạy thực nghiệm tổng hợp cuối cùng để đưa số liệu vào báo cáo luận văn tốt nghiệp:
-1. `Baseline` (Mô hình gốc 1.5B chưa can thiệp).
-2. `Baseline + RPDI-EE` (Cắt suy luận lúc suy luận).
-3. `RLVR` (Mô hình đã fine-tune GRPO).
-4. `RLVR + RPDI-EE` (Mô hình sau RLVR được trang bị thêm bộ phanh RPDI-EE).
-
----
-
-## 🚀 4. Hướng Dẫn Sử Dụng Và Chạy Thực Nghiệm (Quick Start)
-
-### 4.1. Cài đặt môi trường (Google Colab hoặc Local)
 ```bash
-git clone <repo_url>
+git clone https://github.com/luw-cid/slm-reasoning-project.git
 cd slm-reasoning-project
-pip install -r requirements.txt
 ```
 
-### 4.2. Chạy đánh giá Phương pháp RPDI-EE (Method C)
-Chạy thử nghiệm trên tập GSM8K với giải mã **Greedy (`do_sample=False`)**:
+Phần chạy mô hình cần Linux, Python 3.12 và GPU NVIDIA. Huấn luyện và đánh giá dùng hai phiên bản `transformers` khác nhau, nên cài ở hai môi trường riêng.
+
+**1. Mô hình gốc và RPDI-EE**
 
 ```bash
-# 1. Chạy test nhanh trên 5 câu đầu tiên
-python method_c_rpdi_ee/evaluate.py --limit 5
+pip install "vllm==0.6.3.post1" "transformers==4.46.3"
 
-# 2. Chạy thực nghiệm với cấu hình tối ưu Pareto (W=16, lambda=1.5)
-python method_c_rpdi_ee/evaluate.py \
-    --W 16 \
-    --lambda_th 1.5 \
-    --output_file results/method_c_greedy_W16_lam1.5.json
-
-# 3. Chạy thực nghiệm đối chứng theo bài báo arXiv:2603.14251 (W=512, lambda=2.0)
-python method_c_rpdi_ee/evaluate.py \
-    --W 512 \
-    --lambda_th 2.0 \
-    --output_file results/method_c_greedy_paper_W512.json
+python method_c_rpdi_ee/vllm_engine/run_vllm.py --dataset gsm8k --start 0 --end 1319 \
+    --methods standard,rpdi_legacy:16:1.5,hardtrunc:100 \
+    --max_tokens 8192 --budgets 512,768,1024,1536,2048,3072,4096,8192 \
+    --output_dir outputs/gsm8k_full_greedy
 ```
-### 4.3. Chạy Ablation Study quét lưới (W × λ) & Dựng đường biên Pareto
-Để chọn siêu tham số tối ưu dựa trên số liệu thực nghiệm thay vì cảm tính:
+
+Mỗi câu chỉ sinh một lần ở mức token lớn nhất; kết quả ở các mức nhỏ hơn có được bằng cách cắt ngắn chuỗi đã sinh. Muốn giải mã lấy mẫu, thêm `--temperature 0.6 --top_p 0.95 --sampling_seed 0`.
+
+**2. Huấn luyện RLVR** (môi trường riêng)
 
 ```bash
-# Chạy toàn bộ pipeline 3 bước (test nhanh 10 mẫu hoặc bỏ --limit để chạy full)
-python method_c_rpdi_ee/ablation/run_ablation_pipeline.py --limit 10
+pip install "trl==1.16.0" "peft==0.21.2" "transformers==5.20.2" "datasets==4.8.5" "bitsandbytes>=0.41.0" "accelerate>=0.26.0"
 
-# Hoặc chạy từng bước độc lập:
-# Bước 1: Ghi vết Baseline (Greedy + Entropy)
-python method_c_rpdi_ee/ablation/step1_trace_baseline.py --limit 10
-
-# Bước 2: Mô phỏng CPU offline 16 cấu hình (W x lambda) + Sinh tiếp phần trả lời trên GPU
-python method_c_rpdi_ee/ablation/step2_ablate_grid.py
-
-# Bước 3: Phân tích đường biên Pareto và xuất đồ thị PNG/PDF
-python method_c_rpdi_ee/ablation/step3_plot_pareto.py
+python method_b_rlvr/prepare_train_data.py --num_samples 400 --output_file outputs/gsm8k_train_400.json
+python method_b_rlvr/train_grpo.py --data_file outputs/gsm8k_train_400.json \
+    --num_generations 4 --batch_size 1 --gradient_accumulation_steps 4 \
+    --learning_rate 1e-5 --max_completion_length 768 --epochs 1 \
+    --lora_r 16 --lora_alpha 32 --probe_size 8 --probe_every 50 \
+    --output_dir outputs/grpo_run1 --adapter_dir outputs/rlvr_adapter
 ```
 
-### 4.4. Thực nghiệm đối chứng trên tập held-out & phân tích thống kê
+**3. Đánh giá mô hình sau huấn luyện** (môi trường của bước 1)
 
 ```bash
-# Tập validation 200 câu từ GSM8K train để chọn W, lambda (không chạm tập test)
-python common/make_val_split.py
-python method_c_rpdi_ee/ablation/step1_trace_baseline.py --data_file common/data/gsm8k_val_200.json     --output_file results/val_baseline_traces.json
-python method_c_rpdi_ee/ablation/step2_ablate_grid.py --traces_file results/val_baseline_traces.json     --W_list 4 8 16 32 --lambda_list 1.1 1.25 1.5 2.0 --output_file results/val_ablation_grid_results.json
-
-# Cắt cứng 130 token + phanh ngẫu nhiên trên câu 100-704 (có thể dừng/chạy tiếp)
-python method_c_rpdi_ee/run_controls.py --methods hardtrunc:130,random --output_file results/controls_768.jsonl
-
-# Khảo sát theo ngân sách token (tập con 200 câu)
-python method_c_rpdi_ee/run_controls.py --max_new_tokens 2048 --end 300     --methods standard,rpdi:16:1.5,rpdi:512:2.0 --output_file results/budget_2048.jsonl
-
-# Chẩn đoán chênh lệch mô phỏng offline và chạy thật (100 câu đầu)
-python method_c_rpdi_ee/ablation/diagnose_sim_vs_online.py
-
-# Phân tích thống kê (không cần GPU)
-python method_c_rpdi_ee/analyze_results.py --controls results/controls_768.jsonl
+python method_c_rpdi_ee/vllm_engine/run_vllm.py --adapter_dir outputs/grpo_run1/checkpoint-400 \
+    --dataset gsm8k --start 0 --end 1319 --methods standard,rpdi_legacy:16:1.5,hardtrunc:100 \
+    --max_tokens 8192 --budgets 512,768,1024,1536,2048,3072,4096,8192 \
+    --output_dir outputs/gsm8k_rlvr_greedy
 ```
 
----
+Không gộp LoRA vào trọng số 16 bit: phần lớn thay đổi đã học sẽ mất do làm tròn. Trọng số LoRA không có trong kho vì dung lượng lớn, cần huấn luyện lại bằng bước 2.
 
-## 📊 5. Phát Hiện Thực Nghiệm Đáng Chú Ý (Key Findings)
+**4. Tính lại bảng kết quả từ dữ liệu có sẵn** (không cần GPU)
 
-Qua thực nghiệm kiểm chứng đối chứng ban đầu trên mô hình `DeepSeek-R1-Distill-Qwen-1.5B`:
+```bash
+python method_c_rpdi_ee/vllm_engine/analyze_budgets.py \
+    --budgets_file results/gsm8k_full_greedy/budgets.jsonl results/gsm8k_rlvr_greedy/budgets.jsonl \
+    --min_id 100 --delta 3 \
+    --compare rpdi_legacy_W16_l1.5@768:standard@768 rlvr_standard@768:standard@768 \
+    --output_md bang_ket_qua.md --output_json bang_ket_qua.json
+```
 
-1. **Hiện tượng Cạn kiệt Ngân sách Token (Token Exhaustion) ở Standard**:
-   - Ở chế độ Standard, có tới **45% số câu hỏi** mô hình sinh phần `<think>` kéo dài đến tận kịch trần 511/512 tokens mà **không kịp đóng thẻ `</think>`**.
-   - Do dùng chung ngân sách `max_new_tokens=512`, mô hình cạn kiệt token trước khi kịp viết câu trả lời cuối cùng, dẫn đến câu trả lời bị cắt cụt và bị tính là sai.
-   - **RPDI-EE đã giải quyết triệt để lỗi này**: Khi phát hiện lệch hướng, phanh ép đóng thẻ sớm, chừa lại hơn 400 token cho pha trả lời để kết luận chính xác.
-2. **Hiệu ứng biên của `min_steps=64` và Chuyển dịch sang Quét Lưới Hệ thống (Ablation Study)**:
-   - Trong cấu hình thử nghiệm ban đầu ($W=8, \lambda=1.2$), do cửa sổ quá hẹp và ngưỡng quá nhạy, cấm thoát trước 64 bước (`min_steps=64`) được đưa vào nhằm chống phanh non.
-   - Tuy nhiên, phân tích dữ liệu cho thấy `min(exit_step) = 64` và có tới 17 câu thoát ngay trong khoảng 64–70 bước. Điều này chứng minh nhiều câu đã thỏa điều kiện dừng từ trước và bị dồn lại thoát ngay khi `min_steps` vừa hết.
-   - **Giải pháp khoa học chuẩn xác**: Bỏ rào cản nhân tạo `min_steps` (mặc định cho phép giám sát ngay khi $i \ge W$ theo bài báo), mở rộng không gian tìm kiếm sang $W \in \{16, 32, 64, 128\} \times \lambda \in \{1.5, 2.0, 2.5, 3.0\}$, sau đó dựng đường biên **Pareto Frontier (Accuracy vs. Average Tokens)** để chọn điểm cân bằng tối ưu ("Sweet Spot") dựa trên số liệu khách quan.
-3. **`RPDI(W=16, λ=1.5)` tốt nhất trong lưới đã quét (100 câu, mô phỏng offline)**:
-   - Accuracy mô phỏng **78.00%** so với Standard **59.00%**; giảm **73.6% token suy nghĩ**.
-   - So với cắt cứng: `HardTrunc(N=128)` đạt 75%. Chênh lệch 3 câu trên 100 câu chưa có ý nghĩa thống kê.
-   - Chạy thật trên chính 100 câu này đạt 73% (đang chẩn đoán bằng `ablation/diagnose_sim_vs_online.py`).
-4. **Kết quả trên 605 câu held-out (câu 100–704, không dùng để chọn tham số)**:
-   - Accuracy **52.23% → 71.57%** (+19.34 điểm, KTC 95% [+15.5, +23.2], McNemar p ≈ 2.4e-21).
-   - Toàn bộ mức tăng đến từ các câu baseline bị cạn 768 token (21.18% → 63.19%); với các câu baseline tự kết thúc thì không cải thiện (80.44% → 79.18%).
-   - Chi tiết: `report/phan_tich_heldout.md` (sinh bằng `method_c_rpdi_ee/analyze_results.py`).
+**5. Kiểm thử** (không cần GPU)
 
----
+```bash
+pip install pytest
+python -m pytest tests -q
+```
 
-## 📜 6. Liên Hệ Học Thuật & Bài Báo Tham Chiếu
-- DeepSeek-AI: *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning* (2025).
-- arXiv:2603.14251: *Mitigating Overthinking in LRLMs via Reasoning Path Deviation Monitoring* (2026).
+## Đọc thư mục `results/`
+
+Mỗi lần chạy có `analysis.md` (bảng tổng hợp), `budgets.jsonl` (kết quả từng câu ở từng mức token) và `run_info.json` (GPU, phiên bản thư viện, tham số). Chuỗi token gốc `raw.jsonl` quá lớn nên không đưa lên.
+
+| Tên trong tệp kết quả | Nghĩa |
+|---|---|
+| `standard` | Mô hình tự suy nghĩ, không can thiệp |
+| `rpdi_legacy_W16_l1.5` | RPDI-EE với W = 16, λ = 1,5 |
+| `hardtrunc_N100` | Luôn dừng nghĩ ở token 100 |
+| Tiền tố `rlvr_` | Mô hình sau huấn luyện RLVR |
+
+| Thư mục | Nội dung |
+|---|---|
+| [`gsm8k_full_greedy`](results/gsm8k_full_greedy), [`gsm8k_full_sampling_seeds`](results/gsm8k_full_sampling_seeds) | 1,5B, toàn bộ GSM8K, giải mã tham lam và lấy mẫu 3 seed |
+| [`gsm8k_rlvr_greedy`](results/gsm8k_rlvr_greedy), [`gsm8k_rlvr_sampling_s0`](results/gsm8k_rlvr_sampling_s0) | Mô hình sau huấn luyện RLVR |
+| [`gsm8k_7b_greedy`](results/gsm8k_7b_greedy), [`math500_7b_greedy`](results/math500_7b_greedy) | Mô hình 7B |
+| [`math500_16k`](results/math500_16k) | 1,5B trên MATH500 |
+| [`grpo_run1`](results/grpo_run1) | Nhật ký huấn luyện RLVR |
+
+## Tài liệu tham khảo
+
+- Guan và cộng sự (2026). *Mitigating overthinking in large reasoning language models via reasoning path deviation monitoring.* [arXiv:2603.14251](https://arxiv.org/abs/2603.14251) (RPDI-EE)
+- Shao và cộng sự (2024). *DeepSeekMath: Pushing the limits of mathematical reasoning in open language models.* [arXiv:2402.03300](https://arxiv.org/abs/2402.03300) (GRPO)
+- Hu và cộng sự (2022). *LoRA: Low-rank adaptation of large language models.* [arXiv:2106.09685](https://arxiv.org/abs/2106.09685)
+- Cobbe và cộng sự (2021). *Training verifiers to solve math word problems.* [arXiv:2110.14168](https://arxiv.org/abs/2110.14168) (GSM8K)
+- Lightman và cộng sự (2024). *Let's verify step by step.* [arXiv:2305.20050](https://arxiv.org/abs/2305.20050) (MATH500)
