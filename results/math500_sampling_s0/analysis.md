@@ -1,7 +1,7 @@
 # Kết quả RPDI-EE trên vLLM theo ngân sách token
 
 - Số câu chung: **500** (id 0–499)
-- Giải mã greedy. Mỗi cặp (câu, phương pháp) sinh một lần ở ngân sách lớn nhất; các ngân sách nhỏ hơn suy ra bằng cách cắt chuỗi token.
+- Giải mã: sampling T=0.6, top-p=0.95, seed 0. Mỗi cặp (câu, phương pháp) sinh một lần ở ngân sách lớn nhất; các ngân sách nhỏ hơn suy ra bằng cách cắt chuỗi token.
 
 ## Accuracy % (token trung bình)
 
