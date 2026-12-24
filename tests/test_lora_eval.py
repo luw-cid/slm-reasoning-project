@@ -63,6 +63,21 @@ def test_compare_traces():
     assert not compare_traces(raws, ref)["passed"]
 
 
+def test_no_bos_strips_only_leading_bos():
+    class Tok:
+        bos_token_id = 9
+
+        def __init__(self, ids):
+            self.ids = ids
+
+        def __call__(self, text):
+            return {"input_ids": self.ids}
+
+    assert run_vllm.prompt_token_ids(Tok([9, 1, 9]), "q") == [9, 1, 9]
+    assert run_vllm.prompt_token_ids(Tok([9, 1, 9]), "q", no_bos=True) == [1, 9]
+    assert run_vllm.prompt_token_ids(Tok([1, 9]), "q", no_bos=True) == [1, 9]
+
+
 def fake_modules(monkeypatch, calls, tok):
     class Engine:
         def __init__(self):

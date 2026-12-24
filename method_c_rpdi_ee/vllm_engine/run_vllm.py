@@ -94,6 +94,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--adapter_dir", type=str, default=None, help="Thư mục adapter LoRA (checkpoint GRPO); không gộp vào mô hình gốc.")
     p.add_argument("--method_prefix", type=str, default=None,
                    help="Tiền tố tên phương pháp (mặc định 'rlvr_' khi có --adapter_dir, ngược lại rỗng).")
+    p.add_argument("--no_bos", action="store_true",
+                   help="Bỏ token BOS ở đầu prompt. transformers 4.x (vLLM) tự thêm BOS cho mô hình này, transformers 5.x "
+                        "(lúc huấn luyện GRPO) thì không; dùng để so với chuỗi đo lúc huấn luyện.")
     p.add_argument("--expand_only", action="store_true", help="Chỉ tạo lại budgets.jsonl từ raw.jsonl (không cần GPU).")
     p.add_argument("--output_dir", type=str, required=True)
     args = p.parse_args(argv)
@@ -124,6 +127,11 @@ def stage_adapter(adapter_dir: str, dst: str) -> Dict[str, Any]:
     with open(os.path.join(dst, names[1]), "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
     return {"path": dst, "rank": int(cfg["r"]), "sha256": sha}
+
+
+def prompt_token_ids(tokenizer, question: str, no_bos: bool = False) -> List[int]:
+    ids = list(tokenizer(format_reasoning_prompt(question))["input_ids"])
+    return ids[1:] if no_bos and ids and ids[0] == tokenizer.bos_token_id else ids
 
 
 def request_seed(sampling_seed: int, sample_id: int) -> int:
@@ -353,7 +361,7 @@ def generate(args: argparse.Namespace) -> None:
     close_id = think_close_id_of(tokenizer)
     eos_id = tokenizer.eos_token_id
     decode = lambda ids: tokenizer.decode(ids, skip_special_tokens=False)  # noqa: E731
-    prompt_ids = {s["id"]: tokenizer(format_reasoning_prompt(s["question"]))["input_ids"] for s in dataset}
+    prompt_ids = {s["id"]: prompt_token_ids(tokenizer, s["question"], args.no_bos) for s in dataset}
     max_model_len = args.max_tokens + max(len(v) for v in prompt_ids.values()) + 16
 
     info: Dict[str, Any] = {

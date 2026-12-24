@@ -1,5 +1,6 @@
 """Kiểm tra vLLM gắn adapter LoRA đúng: so với các chuỗi đo định kỳ lúc huấn luyện (HF, fp16, LoRA không gộp).
 
+raw.jsonl phải chạy với --no_bos vì lúc huấn luyện prompt không có token BOS.
     python method_c_rpdi_ee/vllm_engine/check_lora.py --raw OUT/raw.jsonl --trace grpo_run1/probe_traces/step_00400.json
 Thoát với mã 1 nếu KHÔNG ĐẠT.
 """
@@ -10,7 +11,7 @@ import sys
 from typing import Any, Dict, List
 
 MAX_THINK_RATIO = 1.3  # mô hình gốc suy nghĩ dài gấp khoảng 3 lần trên 8 câu này, nên 1,3 đủ để phát hiện LoRA không có tác dụng
-MIN_MEAN_PREFIX = 0.3  # phần đầu chuỗi trùng nhau; greedy trên hai thư viện chỉ tách nhau dần do sai số dấu phẩy động
+MIN_MEAN_PREFIX = 0.15  # phần đầu chuỗi trùng nhau: mô hình gốc 8%, prompt lệch token BOS 3%; cùng mô hình và prompt thì tách dần do làm tròn
 
 
 def compare_traces(raws: List[Dict[str, Any]], ref: List[Dict[str, Any]]) -> Dict[str, Any]:
