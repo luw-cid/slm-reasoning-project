@@ -61,7 +61,7 @@ def parse_args() -> argparse.Namespace:
                         help="File kết quả RPDI-EE dùng làm phân phối bước phanh cho phương pháp 'random'.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--adapter_dir", type=str, default=None,
-                        help="Thư mục adapter LoRA (checkpoint GRPO hoặc adapter cuối); được gộp vào mô hình gốc trước khi sinh.")
+                        help="Thư mục adapter LoRA (checkpoint GRPO hoặc adapter cuối); giữ tách khỏi mô hình gốc, không gộp.")
     parser.add_argument("--method_prefix", type=str, default=None,
                         help="Tiền tố tên phương pháp trong kết quả (mặc định 'rlvr_' khi có --adapter_dir, ngược lại rỗng).")
     parser.add_argument("--output_file", type=str, required=True)
@@ -102,6 +102,14 @@ def load_rpdi_exit_steps(path: str) -> List[int]:
     if not steps:
         raise RuntimeError(f"Không tìm thấy bước phanh hợp lệ trong {path}")
     return steps
+
+
+def check_resume_dtype(rows: List[Dict[str, Any]], dtype: str) -> None:
+    """Không cho một file kết quả trộn hai kiểu số học (Colab có thể đổi GPU giữa hai phiên, --torch_dtype auto đổi theo)."""
+    old = {r.get("torch_dtype") for r in rows} - {dtype}
+    if old:
+        raise SystemExit(f"DỪNG: file kết quả có dòng chạy bằng {old} (None = không ghi lại), lần này là {dtype}. "
+                         "Chọn --torch_dtype giống lần trước hoặc ghi ra file mới.")
 
 
 def load_done(path: str) -> Set[Tuple[int, str, int]]:
@@ -200,14 +208,22 @@ def main() -> None:
 
     from common.model_loader import load_model_and_tokenizer
     model, tokenizer = load_model_and_tokenizer(model_id=args.model_id, torch_dtype=args.torch_dtype)
+    dtype = str(model.dtype).replace("torch.", "")
+    if args.adapter_dir:
+        rows = []
+        if os.path.exists(args.output_file):
+            with open(args.output_file, "r", encoding="utf-8") as f:
+                rows = [json.loads(line) for line in f if line.strip()]
+        check_resume_dtype(rows, dtype)
     if args.adapter_dir:
         from peft import PeftModel
 
         from common.peft_compat import disable_incompatible_torchao
 
         disable_incompatible_torchao()
-        print(f"[*] Gắn và gộp adapter LoRA từ {args.adapter_dir}")
-        model = PeftModel.from_pretrained(model, args.adapter_dir).merge_and_unload()
+        # Không merge_and_unload(): gộp vào trọng số bf16/fp16 làm tròn mất phần lớn thay đổi của LoRA
+        print(f"[*] Gắn adapter LoRA (không gộp) từ {args.adapter_dir}")
+        model = PeftModel.from_pretrained(model, args.adapter_dir)
         model.eval()
 
     os.makedirs(os.path.dirname(os.path.abspath(args.output_file)), exist_ok=True)
@@ -226,6 +242,7 @@ def main() -> None:
                 "max_new_tokens": args.max_new_tokens,
                 "ground_truth": sample["ground_truth"],
                 "adapter_dir": args.adapter_dir,
+                "torch_dtype": dtype,
                 **res,
             }
             fout.write(json.dumps(record, ensure_ascii=False) + "\n")

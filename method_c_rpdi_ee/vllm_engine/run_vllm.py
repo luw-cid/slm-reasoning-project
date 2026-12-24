@@ -16,16 +16,23 @@ File ghi vào --output_dir (mỗi lượt được ghi ngay khi sinh xong, kèm 
     run_info.json   phiên bản thư viện, GPU, tham số, tiến độ
 Chạy lại cùng lệnh sẽ bỏ qua các cặp (câu, phương pháp) đã có trong raw.jsonl.
 
+Mô hình có adapter LoRA (--adapter_dir): vLLM giữ adapter tách khỏi trọng số gốc, đúng như lúc huấn luyện.
+KHÔNG gộp adapter vào trọng số fp16/bf16: thay đổi của LoRA nhỏ hơn bước làm tròn nên phần lớn bị mất
+(run1: bf16 chỉ giữ khoảng 21%). Tên phương pháp có tiền tố "rlvr_" để phân tích chung với mô hình gốc.
+
 Ví dụ (Colab T4):
     python method_c_rpdi_ee/vllm_engine/run_vllm.py --start 100 --end 300 --output_dir /content/drive/MyDrive/slm_rlvr/vllm_pilot
     python method_c_rpdi_ee/vllm_engine/run_vllm.py --expand_only --output_dir ... --budgets 768,16384
 """
 
 import argparse
+import hashlib
 import json
 import os
 import random
+import shutil
 import sys
+import tempfile
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -84,15 +91,39 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--random_ref_method", type=str, default="rpdi_legacy_W16_l1.5",
                    help="Phương pháp lấy bước phanh khi --random_ref là raw.jsonl.")
     p.add_argument("--seed", type=int, default=42, help="Seed cho random/random_matched (cùng công thức và mặc định với run_controls.py).")
+    p.add_argument("--adapter_dir", type=str, default=None, help="Thư mục adapter LoRA (checkpoint GRPO); không gộp vào mô hình gốc.")
+    p.add_argument("--method_prefix", type=str, default=None,
+                   help="Tiền tố tên phương pháp (mặc định 'rlvr_' khi có --adapter_dir, ngược lại rỗng).")
     p.add_argument("--expand_only", action="store_true", help="Chỉ tạo lại budgets.jsonl từ raw.jsonl (không cần GPU).")
     p.add_argument("--output_dir", type=str, required=True)
     args = p.parse_args(argv)
     args.method_specs = [parse_method(m) for m in args.methods.split(",") if m.strip()]
     args.budget_list = sorted({int(b) for b in args.budgets.split(",") if b.strip()})
+    if args.method_prefix is None:
+        args.method_prefix = "rlvr_" if args.adapter_dir else ""
     data_name, args.grader = DATASETS[args.dataset]
     if args.data_file is None:
         args.data_file = os.path.join(ROOT, "common", "data", data_name)
     return args
+
+
+def stage_adapter(adapter_dir: str, dst: str) -> Dict[str, Any]:
+    """Chép riêng hai file LoRA sang `dst`: checkpoint của TRL còn chứa tokenizer mà transformers cũ không đọc được."""
+    names = ("adapter_config.json", "adapter_model.safetensors")
+    missing = [n for n in names if not os.path.isfile(os.path.join(adapter_dir, n))]
+    if missing:
+        raise SystemExit(f"Thiếu {missing} trong {adapter_dir}")
+    with open(os.path.join(adapter_dir, names[0]), "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+    bad = [k for k in ("use_dora", "use_rslora", "modules_to_save", "rank_pattern", "alpha_pattern") if cfg.get(k)]
+    if bad:
+        raise SystemExit(f"Adapter dùng {bad}, vLLM 0.6.3 không áp dụng đúng")
+    os.makedirs(dst, exist_ok=True)
+    for n in names:
+        shutil.copyfile(os.path.join(adapter_dir, n), os.path.join(dst, n))
+    with open(os.path.join(dst, names[1]), "rb") as f:
+        sha = hashlib.sha256(f.read()).hexdigest()
+    return {"path": dst, "rank": int(cfg["r"]), "sha256": sha}
 
 
 def request_seed(sampling_seed: int, sample_id: int) -> int:
@@ -300,7 +331,8 @@ def generate(args: argparse.Namespace) -> None:
         print(f"[*] Phân phối bước phanh: {n_exit}/{len(exit_ref)} câu RPDI-EE phanh, từ {args.random_ref}")
     done: Set[Tuple[int, str, int]] = {(r["sample_id"], r["method"], r["max_tokens"]) for r in read_jsonl(raw_path)}
     todo: List[Tuple[Dict[str, Any], MethodSpec]] = [
-        (s, spec) for s in dataset for spec in args.method_specs if (s["id"], spec.key, args.max_tokens) not in done
+        (s, spec) for s in dataset for spec in args.method_specs
+        if (s["id"], args.method_prefix + spec.key, args.max_tokens) not in done
     ]
     print(f"[*] {len(dataset)} câu x {len(args.method_specs)} phương pháp | còn {len(todo)} lượt (đã có {len(done)}).")
     if not todo:
@@ -343,6 +375,16 @@ def generate(args: argparse.Namespace) -> None:
     write_json(info_path, info)
     print(f"[*] vllm {vllm.__version__} | torch {torch.__version__} | transformers {transformers.__version__} | GPU {info['gpu']}")
 
+    lora_request, lora_kwargs = None, {}
+    if args.adapter_dir:
+        from vllm.lora.request import LoRARequest
+
+        info["adapter"] = {**stage_adapter(args.adapter_dir, tempfile.mkdtemp(prefix="adapter_")), "source": args.adapter_dir}
+        write_json(info_path, info)
+        lora_request = LoRARequest("adapter", 1, info["adapter"]["path"])
+        lora_kwargs = {"enable_lora": True, "max_loras": 1, "max_lora_rank": info["adapter"]["rank"]}
+        print(f"[*] Adapter LoRA (không gộp): {args.adapter_dir} | hạng {info['adapter']['rank']} | sha256 {info['adapter']['sha256'][:12]}")
+
     llm = LLM(
         model=args.model_id,
         dtype=args.dtype,
@@ -354,6 +396,7 @@ def generate(args: argparse.Namespace) -> None:
         # Logits processor cần thấy đủ token đã sinh ở mỗi bước; tắt xử lý output bất đồng bộ cho chắc chắn
         disable_async_output_proc=True,
         seed=0,
+        **lora_kwargs,
     )
 
     # Đưa toàn bộ lượt vào engine (theo thứ tự câu, mỗi câu đủ các phương pháp) rồi tự chạy từng bước:
@@ -368,7 +411,7 @@ def generate(args: argparse.Namespace) -> None:
                     "seed": request_seed(args.sampling_seed, s["id"])} if args.temperature > 0 else {"temperature": 0.0}
         params = SamplingParams(max_tokens=args.max_tokens, logits_processors=[VLLMProcessor(mon, heartbeat)],
                                 skip_special_tokens=False, **sampling)
-        engine.add_request(str(n), {"prompt_token_ids": prompt_ids[s["id"]]}, params)
+        engine.add_request(str(n), {"prompt_token_ids": prompt_ids[s["id"]]}, params, lora_request=lora_request)
         pending[str(n)] = (s, spec, mon)
 
     total_done = len(done) + len(todo)
@@ -382,7 +425,7 @@ def generate(args: argparse.Namespace) -> None:
                     continue
                 s, spec, mon = pending.pop(out.request_id)
                 comp = out.outputs[0]
-                raw = build_raw(s, spec.key, args.max_tokens, prompt_ids[s["id"]], list(comp.token_ids),
+                raw = build_raw(s, args.method_prefix + spec.key, args.max_tokens, prompt_ids[s["id"]], list(comp.token_ids),
                                 comp.finish_reason, comp.stop_reason, mon, close_id, eos_id)
                 raw["dataset"], raw["grader"] = args.dataset, args.grader
                 if args.temperature > 0:
