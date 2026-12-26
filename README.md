@@ -1,4 +1,4 @@
-# Nghiên cứu 2 phương pháp mới nhằm nâng cao và tối ưu hóa năng lực suy luận chuỗi tư duy (Chain-of-Thought) trên mô hình ngôn ngữ nhỏ (Small Language Models)
+# Dừng sớm suy luận dựa trên entropy và học tăng cường GRPO cho mô hình ngôn ngữ nhỏ (Small Language Models)
 
 Đồ án tốt nghiệp ngành Kỹ thuật phần mềm, Khoa Công nghệ thông tin, Trường Đại học Tôn Đức Thắng, 2026.
 
