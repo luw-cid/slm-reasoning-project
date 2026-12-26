@@ -1,4 +1,4 @@
-# Dừng sớm suy luận dựa trên entropy và học tăng cường GRPO cho mô hình ngôn ngữ nhỏ (Small Language Models)
+# Dừng sớm suy luận dựa trên entropy và học tăng cường GRPO cho mô hình ngôn ngữ nhỏ
 
 Đồ án tốt nghiệp ngành Kỹ thuật phần mềm, Khoa Công nghệ thông tin, Trường Đại học Tôn Đức Thắng, 2026.
 
